@@ -11,6 +11,7 @@ struct NoteEditorView: View {
     @State private var titleGenerationTask: Task<Void, Never>?
     @State private var generatedTitleForNoteID: UUID?
     @State private var shouldFocusContent = false
+    @State private var newParagraphID: UUID?
 
     private var formattedDate: String {
         note.modifiedAt.formatted(date: .abbreviated, time: .shortened)
@@ -180,6 +181,37 @@ struct NoteEditorView: View {
         return NSFont.systemFont(ofSize: 17, weight: .regular)
     }
     #endif
+
+    /// Appends a new paragraph to the note content
+    func appendParagraph(_ text: String) {
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty else { return }
+
+        // Add paragraph with proper spacing
+        if note.content.isEmpty {
+            note.content = trimmedText
+        } else {
+            // Ensure there's a double newline for paragraph separation
+            let existingContent = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            note.content = existingContent + "\n\n" + trimmedText
+        }
+
+        // Mark for animation
+        newParagraphID = UUID()
+
+        // Touch the note to update modified date
+        note.touch()
+
+        // Trigger AI analysis if enabled
+        if appState.isAIEnabled {
+            aiService.analyzeText(note.content)
+        }
+
+        // Auto-generate title if needed
+        if shouldGenerateTitle {
+            generateTitleFromContent()
+        }
+    }
 }
 
 // MARK: - Markdown Formatting Helpers

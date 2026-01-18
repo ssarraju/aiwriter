@@ -9,15 +9,26 @@ struct ContentView: View {
     @State private var selectedNote: Note?
     @State private var showQuickSwitcher = false
     @State private var showSettings = false
+    @State private var chatInputText = ""
 
     var body: some View {
         ZStack {
-            // Main editor area
+            // Main editor area with chat input
             VStack(spacing: 0) {
                 if let note = selectedNote {
                     NoteEditorView(note: note)
+                        .id(note.id)
                 } else {
                     EmptyEditorView(onNewNote: createNote)
+                }
+
+                Spacer(minLength: 0)
+
+                // Chat input bar
+                if selectedNote != nil {
+                    ChatInputView(text: $chatInputText) { submittedText in
+                        appendTextToNote(submittedText)
+                    }
                 }
 
                 // Bottom shortcut bar
@@ -69,6 +80,24 @@ struct ContentView: View {
         modelContext.insert(note)
         selectedNote = note
         showQuickSwitcher = false
+    }
+
+    private func appendTextToNote(_ text: String) {
+        guard let note = selectedNote else { return }
+
+        let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedText.isEmpty else { return }
+
+        // Add paragraph with proper spacing
+        if note.content.isEmpty {
+            note.content = trimmedText
+        } else {
+            let existingContent = note.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            note.content = existingContent + "\n\n" + trimmedText
+        }
+
+        // Touch the note to update modified date
+        note.touch()
     }
 }
 
